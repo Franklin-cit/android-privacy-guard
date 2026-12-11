@@ -54,14 +54,14 @@ uptime
 echo "sys.boot_completed=$(getprop sys.boot_completed)"
 
 echo "=== [2/8] TARGET PROCESSES CHECK (ALL USERS) ==="
-ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global|regservice|oplus\.olc|postmanservice" | grep -v "qualcomm\.qti" || echo "CLEAN: Zero active probe/telemetry processes"
+ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global|regservice|oplus\.olc|postmanservice" | grep -Ev "qualcomm\.qti|vendor\.xiaomi\.hardware\.misight" || echo "CLEAN: Zero active probe/telemetry processes"
 
 echo "=== [3/8] WAKEUP ALARMS CHECK ==="
-dumpsys alarm 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|onetrack|dmreg|systemAdSolution|msa\.global|WakeupService|GetSignalInfoReceiver" || echo "CLEAN: Zero target wakeup alarms"
+dumpsys alarm 2>/dev/null | grep -E "systemhelper|guardprovider|miui\.analytics|xiaomi\.analytics|oplus\.statistics|nearme\.statistics|onetrack|dmreg|systemAdSolution|msa\.global|WakeupService|GetSignalInfoReceiver" || echo "CLEAN: Zero target wakeup alarms"
 
 echo "=== [4/8] SECURITYCENTER SERVICES, TELEMETRY DBS & CPU USAGE CHECK ==="
 dumpsys activity services com.miui.securitycenter 2>/dev/null | grep "ServiceRecord{"
-top -b -n 1 2>/dev/null | grep "securitycenter"
+top -b -n 1 2>/dev/null | grep "[s]ecuritycenter"
 if [ "$HAS_ROOT" != "0" ]; then
     echo "--- SecurityCenter Internal Telemetry DB Check ---"
     run_priv "ls -la /data/data/com.miui.securitycenter/databases/risky_app.db* /data/data/com.miui.securitycenter/databases/app_predict_data.db* /data/data/com.miui.securitycenter/databases/global_satisfaction_data.db* /data/data/com.miui.securitycenter/databases/month_report.db* /data/data/com.miui.securitycenter/databases/one_track_cloud* /data/data/com.miui.securitycenter/databases/onetrack* /data/data/com.miui.securitycenter/databases/universal_ot_monitor_db* /data/data/com.miui.securitycenter/databases/preload.db* 2>/dev/null || echo 'CLEAN: No regenerated SecurityCenter telemetry DBs'"
@@ -84,7 +84,7 @@ echo "system.virus_scan_install=$(settings get system virus_scan_install 2>/dev/
 
 echo "=== [7/8] FIREWALL (PRIVACY_GUARD / CHAIN 3), MOUNT TABLE & 72H DB PERSISTENCE ==="
 grep "/system/etc/hosts" /proc/mounts || echo "CLEAN: Zero hosts mount in /proc/mounts"
-dumpsys connectivity 2>/dev/null | grep -iE "chain3|oem_deny" | head -n 5
+echo "Chain 3 BPF firewall: $(cmd connectivity get-chain3-enabled 2>/dev/null || echo unavailable)"
 if [ "$HAS_ROOT" != "0" ]; then
     echo "IPv4 PRIVACY_GUARD rules: $(run_priv 'iptables -S PRIVACY_GUARD 2>/dev/null | wc -l')"
     echo "IPv6 PRIVACY_GUARD rules: $(run_priv 'ip6tables -S PRIVACY_GUARD 2>/dev/null | wc -l')"

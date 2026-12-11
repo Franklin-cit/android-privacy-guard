@@ -135,7 +135,7 @@
 - `secure` `sec_pc_config_scenario_policies_open`：`1` 表示开启隐私场景策略云控。
 - `secure` `upload_log_pref` / `upload_debug_log_pref`：诊断日志自动上传开关。
 - `global` / `secure` `FBO_UPLOAD_LIST`：以 JSON 数组明文存储高频应用包名列表（供存储碎片整理与云端统计读取）。
-- `secure` `lock_unit_mapping`：锁屏相关单元映射缓存（置为 `"{}"`）。
+- （注：`secure` `lock_unit_mapping` 为 HyperOS 最近任务/后台锁屏记忆映射表，不属于遥测字段，应予保留。）
 
 ---
 
@@ -187,7 +187,7 @@
 | 防御方案 | 代表项目 / 实现方式 | 优势 | 局限与适用场景 |
 | :--- | :--- | :--- | :--- |
 | **Root 零挂载黑洞 + Netfilter 子链** | 本项目 `apply_root_remediation.sh` | 零 `/proc/mounts` 痕迹（兼容 Zygisk Next）；SQLite `RAISE(IGNORE)` 返回 0 行不触发 `SQLiteCantOpenDatabaseException` 或第三方 App 闪退；独立 `PRIVACY_GUARD` 子链不干扰 VPN 路由 | 需要 Root（永久 Root 或临时 Root；临时 Root 丢失后 SQLite 与包禁用永久保留，网络层需配合代理规则集） |
-| **免 Root ADB / Shizuku + Chain 3 BPF** | 本项目 `apply_adb_remediation.sh`、`ShizuWall` | 利用 Android 11+ 原生 `cmd connectivity set-chain3-enabled` / `set-package-networking-enabled` 实现内核级应用断网，无需占用 VPN 槽位 | 仅支持包 UID 级拦截（必须过滤 `uid > 10000` 以免阻断 `uid=1000` 系统网络）；Android 重启后会自动清空 Chain 3 状态 |
+| **免 Root ADB / Shizuku + Chain 3 BPF** | 本项目 `apply_adb_remediation.sh`、`ShizuWall` | 利用 Android 11+ 原生 `cmd connectivity set-chain3-enabled` / `set-package-networking-enabled` 实现内核级应用断网（可通过 `cmd connectivity get-chain3-enabled` 查询状态），无需占用 VPN 槽位 | 仅支持包 UID 级拦截（必须过滤 `uid > 10000` 以免阻断 `uid=1000` 系统网络）；Android 重启后会自动清空 Chain 3 状态 |
 | **LSPosed 运行时 Hook** | `yunyizea/xsof-privacy` (`XsofPrivacy`) | 在手机管家进程内直接 Hook XSOF 监听回调与写入方法，适合做动态行为观测 | 依赖 LSPosed 框架与签名/混淆适配，随安全中心升级可能需要重新索引类/方法 |
 | **代理客户端 / DNS 拦截规则集** | `hagezi/dns-blocklists` (`native.*.txt`)、本项目 `rules/generated/*` | 跨 Root/免 Root/临时 Root 通用；可在 FlClash/Mihomo、Sing-box 或 AdGuard/NextDNS 生效 | 需注意避免误封 `allow_critical`（NFC 门禁、110/120 定位、MiPush）及保留与云控相关联的正常服务域名 |
 

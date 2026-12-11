@@ -369,6 +369,26 @@ class TestShellScriptsSafetyAndSyntax(unittest.TestCase):
         self.assertIn("com.android.htmlviewer READ_DEVICE_IDENTIFIERS default", rollback_text)
         self.assertIn("set-package-networking-enabled true", rollback_text)
 
+    def test_android16_live_regressions(self) -> None:
+        root_text = (SCRIPTS_DIR / "apply_root_remediation.sh").read_text(encoding="utf-8")
+        adb_text = (SCRIPTS_DIR / "apply_adb_remediation.sh").read_text(encoding="utf-8")
+        audit_text = (SCRIPTS_DIR / "audit_privacy_leaks.sh").read_text(encoding="utf-8")
+        verify_text = (SCRIPTS_DIR / "verify_post_reboot.sh").read_text(encoding="utf-8")
+
+        self.assertNotIn("lock_unit_mapping", root_text)
+        self.assertNotIn("lock_unit_mapping", audit_text)
+
+        self.assertIn("awk", audit_text)
+        self.assertNotIn("grep -B 35", audit_text)
+        self.assertIn("cmd connectivity get-chain3-enabled", audit_text)
+
+        self.assertIn("vendor\\.xiaomi\\.hardware\\.misight", audit_text)
+        self.assertIn("vendor\\.xiaomi\\.hardware\\.misight", verify_text)
+        self.assertIn("vendor\\.xiaomi\\.hardware\\.misight", root_text)
+        self.assertIn("vendor\\.xiaomi\\.hardware\\.misight", adb_text)
+        self.assertIn("[s]ecuritycenter", verify_text)
+        self.assertIn("cmd connectivity get-chain3-enabled", verify_text)
+
 
 if __name__ == "__main__":
     unittest.main()

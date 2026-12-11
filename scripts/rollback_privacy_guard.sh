@@ -60,7 +60,7 @@ run_cmd() {
 }
 
 get_users() {
-    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ')
+    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
     if [ -z "$_users" ]; then
         echo "0"
     else

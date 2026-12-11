@@ -46,7 +46,7 @@ run_cmd() {
 }
 
 get_users() {
-    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ')
+    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
     if [ -z "$_users" ]; then
         echo "0"
     else
@@ -98,7 +98,7 @@ elif [ ! -f "$BACKUP_DIR/backup_created.flag" ]; then
         pm list packages -d --user "$u" > "$BACKUP_DIR/disabled_pkgs_u${u}.txt" 2>/dev/null
     done
     : > "$BACKUP_DIR/settings_secure.txt"
-    for k in upload_apk_enable cloud_antispam fraud_num_state fraud_num_state_sim_2 sec_pc_config_scenario_policies_open upload_log_pref upload_debug_log_pref FBO_UPLOAD_LIST lock_unit_mapping; do
+    for k in upload_apk_enable cloud_antispam fraud_num_state fraud_num_state_sim_2 sec_pc_config_scenario_policies_open upload_log_pref upload_debug_log_pref FBO_UPLOAD_LIST; do
         echo "$k=$(settings get secure "$k" 2>/dev/null)" >> "$BACKUP_DIR/settings_secure.txt"
     done
     : > "$BACKUP_DIR/settings_global.txt"
@@ -252,7 +252,6 @@ run_cmd settings put secure upload_log_pref 0
 run_cmd settings put secure upload_debug_log_pref 0
 run_cmd settings put global FBO_UPLOAD_LIST "[]"
 run_cmd settings put secure FBO_UPLOAD_LIST "[]"
-run_cmd settings put secure lock_unit_mapping "{}"
 
 echo "=== [6/7] INSTALLING PERSISTENT ZERO-MOUNT STEALTH FIREWALL ($BOOT_SCRIPT) ==="
 if [ "$DRY_RUN" = "1" ]; then
@@ -273,7 +272,7 @@ if [ "${1:-}" != "--now" ]; then
 fi
 
 get_users() {
-    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ')
+    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
     if [ -z "$_users" ]; then
         echo "0"
     else
@@ -430,7 +429,6 @@ settings put secure upload_log_pref 0
 settings put secure upload_debug_log_pref 0
 settings put global FBO_UPLOAD_LIST "[]"
 settings put secure FBO_UPLOAD_LIST "[]"
-settings put secure lock_unit_mapping "{}"
 
 # 7. Clean HTMLViewer (com.android.htmlviewer) OneTrack & MiPush telemetry while keeping cloud_all_data.db
 cmd appops set --user 0 --uid com.android.htmlviewer READ_PHONE_STATE ignore >/dev/null 2>&1
@@ -475,7 +473,7 @@ if [ "$HAS_PERSISTENT_ROOT_DIR" = "0" ]; then
 fi
 
 echo "=== [7/7] IMMEDIATE VERIFICATION ==="
-ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global" | grep -v "qualcomm\.qti"
+ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global" | grep -Ev "qualcomm\.qti|vendor\.xiaomi\.hardware\.misight"
 grep "/system/etc/hosts" /proc/mounts || echo "CLEAN: Zero hosts mount in /proc/mounts"
 if [ "$CUR_UID" = "0" ]; then
     echo "IPv4 PRIVACY_GUARD rules: $(iptables -S PRIVACY_GUARD 2>/dev/null | wc -l)"

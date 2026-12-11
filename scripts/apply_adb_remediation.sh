@@ -45,7 +45,7 @@ run_cmd() {
 }
 
 get_users() {
-    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ')
+    _users=$(pm list users 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
     if [ -z "$_users" ]; then
         echo "0"
     else
@@ -208,5 +208,5 @@ run_cmd settings put secure FBO_UPLOAD_LIST "[]" 2>/dev/null
 run_cmd find /sdcard -name "*fraud_detection_data.db*" -delete 2>/dev/null
 
 echo "=== [5/5] VERIFYING ACTIVE PROCESSES ==="
-ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global|regservice|oplus\.olc|postmanservice" | grep -v "qualcomm\.qti"
+ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global|regservice|oplus\.olc|postmanservice" | grep -Ev "qualcomm\.qti|vendor\.xiaomi\.hardware\.misight"
 echo "=== ADB REMEDIATION COMPLETE ==="
