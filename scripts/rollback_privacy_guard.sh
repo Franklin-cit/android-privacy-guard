@@ -84,9 +84,9 @@ if [ "$HAS_ROOT" != "0" ]; then
             umount -l /system/etc/hosts 2>/dev/null
         fi
         for IPT in iptables ip6tables; do
-            \$IPT -D OUTPUT -j PRIVACY_GUARD 2>/dev/null
-            \$IPT -F PRIVACY_GUARD 2>/dev/null
-            \$IPT -X PRIVACY_GUARD 2>/dev/null
+            \$IPT -w 5 -D OUTPUT -j PRIVACY_GUARD 2>/dev/null
+            \$IPT -w 5 -F PRIVACY_GUARD 2>/dev/null
+            \$IPT -w 5 -X PRIVACY_GUARD 2>/dev/null
         done
     "
 fi

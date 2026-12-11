@@ -227,12 +227,16 @@ com.miui.misightservice
 "
 for pkg in $TARGET_PKGS; do
     if pkg_exists "$pkg"; then
-        run_cmd pm uninstall-system-updates "$pkg" 2>/dev/null
+        if pm path "$pkg" 2>/dev/null | grep -q "^package:/data/app/"; then
+            run_cmd pm uninstall-system-updates "$pkg" 2>/dev/null
+        fi
         run_cmd am force-stop "$pkg" 2>/dev/null
         for u in $ACTIVE_USERS; do
-            run_cmd pm clear --user "$u" "$pkg" 2>/dev/null
-            run_cmd pm disable-user --user "$u" "$pkg" 2>/dev/null
-            run_cmd pm uninstall -k --user "$u" "$pkg" 2>/dev/null
+            if pm list packages --user "$u" 2>/dev/null | grep -qx "package:$pkg"; then
+                run_cmd pm clear --user "$u" "$pkg" 2>/dev/null
+                run_cmd pm disable-user --user "$u" "$pkg" 2>/dev/null
+                run_cmd pm uninstall -k --user "$u" "$pkg" 2>/dev/null
+            fi
         done
     fi
 done
@@ -348,19 +352,19 @@ add_domain_block() {
     dom="$1"
     hex="$2"
     for IPT in iptables ip6tables; do
-        $IPT -A PRIVACY_GUARD -p udp --dport 53 -m string --algo bm --hex-string "$hex" -j DROP 2>/dev/null
-        $IPT -A PRIVACY_GUARD -p tcp --dport 53 -m string --algo bm --hex-string "$hex" -j REJECT 2>/dev/null
-        $IPT -A PRIVACY_GUARD -p tcp -m multiport --dports 80,443,8080,18080 -m string --algo bm --to 350 --string "$dom" -j REJECT --reject-with tcp-reset 2>/dev/null
+        $IPT -w 5 -A PRIVACY_GUARD -p udp --dport 53 -m string --algo bm --hex-string "$hex" -j DROP 2>/dev/null
+        $IPT -w 5 -A PRIVACY_GUARD -p tcp --dport 53 -m string --algo bm --hex-string "$hex" -j REJECT 2>/dev/null
+        $IPT -w 5 -A PRIVACY_GUARD -p tcp -m multiport --dports 80,443,8080,18080 -m string --algo bm --to 350 --string "$dom" -j REJECT --reject-with tcp-reset 2>/dev/null
     done
 }
 
 if [ "$(id -u)" = "0" ]; then
     for IPT in iptables ip6tables; do
-        $IPT -D OUTPUT -j PRIVACY_GUARD 2>/dev/null
-        $IPT -F PRIVACY_GUARD 2>/dev/null
-        $IPT -X PRIVACY_GUARD 2>/dev/null
-        $IPT -N PRIVACY_GUARD 2>/dev/null
-        $IPT -I OUTPUT 1 -j PRIVACY_GUARD 2>/dev/null
+        $IPT -w 5 -D OUTPUT -j PRIVACY_GUARD 2>/dev/null
+        $IPT -w 5 -F PRIVACY_GUARD 2>/dev/null
+        $IPT -w 5 -X PRIVACY_GUARD 2>/dev/null
+        $IPT -w 5 -N PRIVACY_GUARD 2>/dev/null
+        $IPT -w 5 -I OUTPUT 1 -j PRIVACY_GUARD 2>/dev/null
     done
 
     BLOCK_PKGS="com.mobiletools.systemhelper com.miui.dmregservice com.xiaomi.registration com.miui.guardprovider com.xiaomi.security.onetrack com.miui.analytics com.miui.systemAdSolution com.miui.msa.global com.bsp.catchlog com.miui.daemon com.miui.bugreport com.miui.uireporter com.miui.misightservice com.miui.securityadd"
@@ -386,7 +390,7 @@ if [ "$(id -u)" = "0" ]; then
         for u in $ACTIVE_USERS; do
             user_uid=$((u * 100000 + app_id))
             for IPT in iptables ip6tables; do
-                $IPT -A PRIVACY_GUARD -m owner --uid-owner "$user_uid" -j REJECT 2>/dev/null
+                $IPT -w 5 -A PRIVACY_GUARD -m owner --uid-owner "$user_uid" -j REJECT 2>/dev/null
             done
         done
     done
@@ -476,7 +480,7 @@ echo "=== [7/7] IMMEDIATE VERIFICATION ==="
 ps -A 2>/dev/null | grep -E "systemhelper|guardprovider|analytics|catchlog|misight|miui\.daemon|bugreport|uireporter|onetrack|dmreg|systemAdSolution|msa\.global" | grep -Ev "qualcomm\.qti|vendor\.xiaomi\.hardware\.misight"
 grep "/system/etc/hosts" /proc/mounts || echo "CLEAN: Zero hosts mount in /proc/mounts"
 if [ "$CUR_UID" = "0" ]; then
-    echo "IPv4 PRIVACY_GUARD rules: $(iptables -S PRIVACY_GUARD 2>/dev/null | wc -l)"
-    echo "IPv6 PRIVACY_GUARD rules: $(ip6tables -S PRIVACY_GUARD 2>/dev/null | wc -l)"
+    echo "IPv4 PRIVACY_GUARD rules: $(iptables -w 5 -S PRIVACY_GUARD 2>/dev/null | wc -l)"
+    echo "IPv6 PRIVACY_GUARD rules: $(ip6tables -w 5 -S PRIVACY_GUARD 2>/dev/null | wc -l)"
 fi
 echo "=== ROOT REMEDIATION COMPLETE ==="

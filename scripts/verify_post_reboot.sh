@@ -64,14 +64,14 @@ dumpsys activity services com.miui.securitycenter 2>/dev/null | grep "ServiceRec
 top -b -n 1 2>/dev/null | grep "[s]ecuritycenter"
 if [ "$HAS_ROOT" != "0" ]; then
     echo "--- SecurityCenter Internal Telemetry DB Check ---"
-    run_priv "ls -la /data/data/com.miui.securitycenter/databases/risky_app.db* /data/data/com.miui.securitycenter/databases/app_predict_data.db* /data/data/com.miui.securitycenter/databases/global_satisfaction_data.db* /data/data/com.miui.securitycenter/databases/month_report.db* /data/data/com.miui.securitycenter/databases/one_track_cloud* /data/data/com.miui.securitycenter/databases/onetrack* /data/data/com.miui.securitycenter/databases/universal_ot_monitor_db* /data/data/com.miui.securitycenter/databases/preload.db* 2>/dev/null || echo 'CLEAN: No regenerated SecurityCenter telemetry DBs'"
+    run_priv '_out=$(ls -la /data/data/com.miui.securitycenter/databases/risky_app.db* /data/data/com.miui.securitycenter/databases/app_predict_data.db* /data/data/com.miui.securitycenter/databases/global_satisfaction_data.db* /data/data/com.miui.securitycenter/databases/month_report.db* /data/data/com.miui.securitycenter/databases/one_track_cloud* /data/data/com.miui.securitycenter/databases/onetrack* /data/data/com.miui.securitycenter/databases/universal_ot_monitor_db* /data/data/com.miui.securitycenter/databases/preload.db* 2>/dev/null); if [ -n "$_out" ]; then printf "%s\n" "$_out"; else echo "CLEAN: No regenerated SecurityCenter telemetry DBs"; fi'
 fi
 
 echo "=== [5/8] HTMLVIEWER CLOUD-CONTROL INTEGRITY & TELEMETRY CHECK ==="
 cmd appops get com.android.htmlviewer 2>/dev/null | grep -E "READ_PHONE_STATE|READ_DEVICE_IDENTIFIERS|Uid mode:"
 if [ "$HAS_ROOT" != "0" ]; then
     run_priv "ls -la /data/data/com.android.htmlviewer/databases/cloud_all_data.db /data/user_de/0/com.android.htmlviewer/databases/cloud_all_data.db 2>/dev/null"
-    run_priv "ls -la /data/data/com.android.htmlviewer/databases/onetrack* /data/user_de/0/com.android.htmlviewer/databases/onetrack* /data/data/com.android.htmlviewer/databases/one_track_cloud* /data/user_de/0/com.android.htmlviewer/databases/one_track_cloud* /data/data/com.android.htmlviewer/databases/universal_ot_monitor_db* /data/user_de/0/com.android.htmlviewer/databases/universal_ot_monitor_db* /data/data/com.android.htmlviewer/files/perf/* 2>/dev/null || echo 'CLEAN: No HTMLViewer telemetry residue'"
+    run_priv '_out=$(ls -la /data/data/com.android.htmlviewer/databases/onetrack* /data/user_de/0/com.android.htmlviewer/databases/onetrack* /data/data/com.android.htmlviewer/databases/one_track_cloud* /data/user_de/0/com.android.htmlviewer/databases/one_track_cloud* /data/data/com.android.htmlviewer/databases/universal_ot_monitor_db* /data/user_de/0/com.android.htmlviewer/databases/universal_ot_monitor_db* /data/data/com.android.htmlviewer/files/perf/* 2>/dev/null); if [ -n "$_out" ]; then printf "%s\n" "$_out"; else echo "CLEAN: No HTMLViewer telemetry residue"; fi'
 fi
 
 echo "=== [6/8] SYSTEM SETTINGS PERSISTENCE CHECK ==="
@@ -86,9 +86,9 @@ echo "=== [7/8] FIREWALL (PRIVACY_GUARD / CHAIN 3), MOUNT TABLE & 72H DB PERSIST
 grep "/system/etc/hosts" /proc/mounts || echo "CLEAN: Zero hosts mount in /proc/mounts"
 echo "Chain 3 BPF firewall: $(cmd connectivity get-chain3-enabled 2>/dev/null || echo unavailable)"
 if [ "$HAS_ROOT" != "0" ]; then
-    echo "IPv4 PRIVACY_GUARD rules: $(run_priv 'iptables -S PRIVACY_GUARD 2>/dev/null | wc -l')"
-    echo "IPv6 PRIVACY_GUARD rules: $(run_priv 'ip6tables -S PRIVACY_GUARD 2>/dev/null | wc -l')"
-    run_priv "iptables -S OUTPUT 2>/dev/null | head -n 5"
+    echo "IPv4 PRIVACY_GUARD rules: $(run_priv 'iptables -w 5 -S PRIVACY_GUARD 2>/dev/null | wc -l')"
+    echo "IPv6 PRIVACY_GUARD rules: $(run_priv 'ip6tables -w 5 -S PRIVACY_GUARD 2>/dev/null | wc -l')"
+    run_priv "iptables -w 5 -S OUTPUT 2>/dev/null | head -n 5"
     run_priv "ls -laZ /data/misc/user/0/securitycenter/fraud_detection_data.db 2>/dev/null"
     run_priv "if [ -f /data/misc/user/0/securitycenter/fraud_detection_data.db ]; then cp /data/misc/user/0/securitycenter/fraud_detection_data.db /data/local/tmp/verify_fd_post_reboot.db && chmod 644 /data/local/tmp/verify_fd_post_reboot.db && echo 'Pulled copy ready: /data/local/tmp/verify_fd_post_reboot.db (verify via: python scripts/inspect_fraud_db.py verify_fd_post_reboot.db --verify-blackhole)'; fi"
 fi

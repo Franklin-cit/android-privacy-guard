@@ -388,6 +388,10 @@ class TestShellScriptsSafetyAndSyntax(unittest.TestCase):
         self.assertIn("vendor\\.xiaomi\\.hardware\\.misight", adb_text)
         self.assertIn("[s]ecuritycenter", verify_text)
         self.assertIn("cmd connectivity get-chain3-enabled", verify_text)
+        self.assertIn("$IPT -w 5", root_text)
+        self.assertIn("$IPT -w 5", (SCRIPTS_DIR / "rollback_privacy_guard.sh").read_text(encoding="utf-8"))
+        self.assertIn('if [ -n "$_out" ]', verify_text)
+        self.assertNotIn("2>/dev/null || echo 'CLEAN:", verify_text)
 
 
 if __name__ == "__main__":

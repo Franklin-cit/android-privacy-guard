@@ -115,8 +115,8 @@ if [ "$HAS_ROOT" != "0" ]; then
     run_priv "ls -la /data/data/com.miui.securitycenter/databases/ 2>/dev/null"
     echo "--- Existing Boot Scripts & Firewall ---"
     run_priv "ls -la /data/adb/service.d/ 2>/dev/null"
-    run_priv "iptables -S PRIVACY_GUARD 2>/dev/null | head -n 20"
-    run_priv "ip6tables -S PRIVACY_GUARD 2>/dev/null | head -n 20"
+    run_priv "iptables -w 5 -S PRIVACY_GUARD 2>/dev/null | head -n 20"
+    run_priv "ip6tables -w 5 -S PRIVACY_GUARD 2>/dev/null | head -n 20"
 else
     echo "Root not available; skipping /data/misc and /data/data database inspection."
     find /sdcard -name "*fraud_detection*" 2>/dev/null
