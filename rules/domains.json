@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "block_core": [
+    {
+      "domain": "flash.sec.miui.com",
+      "category": "security_telemetry",
+      "description": "SecurityCenter general API uploading installed package names and versions"
+    },
+    {
+      "domain": "virus-engine.sec.miui.com",
+      "category": "cloud_scanner",
+      "description": "SecurityCenter cloud antivirus and APK signature/hash reporting endpoint"
+    },
+    {
+      "domain": "api.sec.miui.com",
+      "category": "security_telemetry",
+      "description": "SecurityCenter primary cloud risk-control and telemetry endpoint"
+    },
+    {
+      "domain": "notify.sec.miui.com",
+      "category": "security_telemetry",
+      "description": "SecurityCenter risk-control push and status reporting endpoint"
+    },
+    {
+      "domain": "pwn.sec.miui.com",
+      "category": "security_telemetry",
+      "description": "SecurityCenter vulnerability and threat intelligence upload endpoint"
+    },
+    {
+      "domain": "detection-aigc.engine.miui.com",
+      "category": "aigc_call_scan",
+      "description": "AI call anti-deepfake cloud video/audio feature analysis endpoint"
+    },
+    {
+      "domain": "dm.wo.com.cn",
+      "category": "carrier_dm",
+      "description": "China Unicom terminal device management (DM) probe reporting server"
+    },
+    {
+      "domain": "data.mistat.xiaomi.com",
+      "category": "analytics",
+      "description": "Xiaomi OneTrack / MiStat core analytics reporting endpoint"
+    },
+    {
+      "domain": "tracking.miui.com",
+      "category": "analytics",
+      "description": "MIUI / HyperOS system behavioral tracking endpoint"
+    },
+    {
+      "domain": "sdkconfig.ad.xiaomi.com",
+      "category": "ads",
+      "description": "Xiaomi system advertisement SDK configuration and attribution endpoint"
+    },
+    {
+      "domain": "beacon.qq.com",
+      "category": "third_party_sdk",
+      "description": "Tencent Beacon / TMS telemetry endpoint embedded in GuardProvider"
+    }
+  ],
+  "block_carrier_dm": [
+    {
+      "domain": "m.zzhc.vnet.cn",
+      "category": "carrier_dm",
+      "description": "China Telecom terminal self-registration DM endpoint"
+    },
+    {
+      "domain": "a.fxltsbl.com",
+      "category": "carrier_dm",
+      "description": "China Mobile terminal management and reporting endpoint"
+    },
+    {
+      "domain": "c.g.m.fxltsbl.com",
+      "category": "carrier_dm",
+      "description": "China Mobile Richinfo DM registration endpoint"
+    }
+  ],
+  "block_xiaomi_extended": [
+    {
+      "domain": "avlyun.sec.miui.com",
+      "category": "cloud_scanner",
+      "description": "Antiy / AVL cloud antivirus definition and scan reporting endpoint"
+    },
+    {
+      "domain": "api.ad.xiaomi.com",
+      "category": "ads",
+      "description": "Xiaomi MIUI System Ads (MSA) ad delivery and recommendation API"
+    },
+    {
+      "domain": "data.mistat.intl.xiaomi.com",
+      "category": "analytics",
+      "description": "Xiaomi OneTrack / MiStat Global ROM analytics reporting endpoint"
+    },
+    {
+      "domain": "tracking.intl.miui.com",
+      "category": "analytics",
+      "description": "MIUI / HyperOS Global ROM behavioral tracking endpoint"
+    },
+    {
+      "domain": "sdkconfig.ad.intl.xiaomi.com",
+      "category": "ads",
+      "description": "Xiaomi Global ROM advertisement SDK configuration endpoint"
+    }
+  ],
+  "allow_critical": [
+    {
+      "domain": "fraud-detection.engine.miui.com",
+      "reason": "Xiaomi Wallet NFC access-card whitelist verification via com.miui.nfcaccess"
+    },
+    {
+      "domain": "eps.caict.ac.cn",
+      "reason": "National 110/120 emergency call location reporting channel"
+    },
+    {
+      "domain": "gateway-papa.cloud.weizhi.com",
+      "reason": "National 110/120 emergency call location reporting channel"
+    },
+    {
+      "domain": "resolver.msg.xiaomi.net",
+      "reason": "MiPush (com.xiaomi.xmsf) core push notification routing endpoint"
+    }
+  ]
+}

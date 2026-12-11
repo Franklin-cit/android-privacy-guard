@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "domain_suffix": [
+        "flash.sec.miui.com",
+        "virus-engine.sec.miui.com",
+        "api.sec.miui.com",
+        "notify.sec.miui.com",
+        "pwn.sec.miui.com",
+        "detection-aigc.engine.miui.com",
+        "dm.wo.com.cn",
+        "data.mistat.xiaomi.com",
+        "tracking.miui.com",
+        "sdkconfig.ad.xiaomi.com",
+        "beacon.qq.com",
+        "m.zzhc.vnet.cn",
+        "a.fxltsbl.com",
+        "c.g.m.fxltsbl.com",
+        "avlyun.sec.miui.com",
+        "api.ad.xiaomi.com",
+        "data.mistat.intl.xiaomi.com",
+        "tracking.intl.miui.com",
+        "sdkconfig.ad.intl.xiaomi.com"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Local-only handoff & forensic artifacts (never commit)
+HANDOFF.md
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.bak
+
+# Python cache & test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS metadata
+.DS_Store
+Thumbs.db

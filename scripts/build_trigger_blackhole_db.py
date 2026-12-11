@@ -11,10 +11,15 @@ Usage:
   python build_trigger_blackhole_db.py <src_db_path> <dst_db_path>
   python build_trigger_blackhole_db.py --create <dst_db_path>
 """
+from __future__ import annotations
+
 import os
+import re
 import shutil
 import sqlite3
 import sys
+
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 SCHEMA_SQL = [
     "CREATE TABLE IF NOT EXISTS android_metadata (locale TEXT)",
@@ -29,7 +34,14 @@ SCHEMA_SQL = [
 ]
 
 
-def main():
+def validate_identifier(name: str) -> str:
+    """Validate SQLite table names before interpolating quoted identifiers."""
+    if not IDENT_RE.match(name):
+        raise ValueError(f"Invalid SQLite identifier: {name!r}")
+    return name
+
+
+def main() -> None:
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)
@@ -53,49 +65,69 @@ def main():
         conn = sqlite3.connect(dst)
         c = conn.cursor()
 
-    user_ver = c.execute("PRAGMA user_version").fetchone()[0]
-    print(f"[INFO] PRAGMA user_version = {user_ver}")
+    try:
+        user_ver = c.execute("PRAGMA user_version").fetchone()[0]
+        print(f"[INFO] PRAGMA user_version = {user_ver}")
 
-    tables = [
-        r[0]
-        for r in c.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"
-        ).fetchall()
-    ]
+        tables = [
+            validate_identifier(r[0])
+            for r in c.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'"
+            ).fetchall()
+        ]
 
-    for t in tables:
-        before_cnt = c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        print(f"  Table {t}: wiping {before_cnt} existing rows")
-        c.execute(f"DELETE FROM {t}")
-        c.execute(f"DROP TRIGGER IF EXISTS block_insert_{t}")
-        c.execute(f"DROP TRIGGER IF EXISTS block_update_{t}")
-        c.execute(
-            f"CREATE TRIGGER block_insert_{t} BEFORE INSERT ON {t} BEGIN SELECT RAISE(IGNORE); END;"
+        for t in tables:
+            before_cnt = c.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            print(f"  Table {t}: wiping {before_cnt} existing rows")
+            c.execute(f'DELETE FROM "{t}"')
+            c.execute(f'DROP TRIGGER IF EXISTS "block_insert_{t}"')
+            c.execute(f'DROP TRIGGER IF EXISTS "block_update_{t}"')
+            c.execute(
+                f'CREATE TRIGGER "block_insert_{t}" BEFORE INSERT ON "{t}" '
+                "BEGIN SELECT RAISE(IGNORE); END;"
+            )
+            c.execute(
+                f'CREATE TRIGGER "block_update_{t}" BEFORE UPDATE ON "{t}" '
+                "BEGIN SELECT RAISE(IGNORE); END;"
+            )
+
+        has_seq = (
+            c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+            ).fetchone()
+            is not None
         )
-        c.execute(
-            f"CREATE TRIGGER block_update_{t} BEFORE UPDATE ON {t} BEGIN SELECT RAISE(IGNORE); END;"
-        )
-
-    c.execute("DELETE FROM sqlite_sequence")
-    conn.commit()
-    c.execute("VACUUM")
-    conn.commit()
-
-    # Self-test: attempt to insert a dummy row and verify 0 rows remain
-    if "screenshot" in tables:
-        c.execute("INSERT INTO screenshot (screenshort_time) VALUES (1000000)")
+        if has_seq:
+            c.execute("DELETE FROM sqlite_sequence")
+        conn.commit()
+        c.execute("VACUUM")
         conn.commit()
 
-    for t in tables:
-        after_cnt = c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        assert after_cnt == 0, f"Trigger check failed on {t}"
+        # Self-test: attempt to insert a dummy row and verify 0 rows remain
+        if "screenshot" in tables:
+            c.execute('INSERT INTO "screenshot" ("screenshort_time") VALUES (1000000)')
+            conn.commit()
 
-    triggers = [
-        r[0]
-        for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()
-    ]
-    print(f"[SUCCESS] Generated {dst} with 0 rows and {len(triggers)} active RAISE(IGNORE) triggers.")
-    conn.close()
+        for t in tables:
+            after_cnt = c.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            if after_cnt != 0:
+                raise RuntimeError(f"Trigger check failed on {t}: expected 0 rows, found {after_cnt}")
+
+        triggers = [
+            r[0]
+            for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()
+        ]
+        expected_min_triggers = 2 * len(tables)
+        if len(triggers) < expected_min_triggers:
+            raise RuntimeError(
+                f"Trigger count verification failed: expected >= {expected_min_triggers}, found {len(triggers)}"
+            )
+        print(
+            f"[SUCCESS] Generated {dst} with 0 rows and {len(triggers)} active RAISE(IGNORE) triggers."
+        )
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

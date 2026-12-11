@@ -1,29 +1,29 @@
 # Android Privacy Guard (`android-privacy-guard`)
 
-[![Platform](https://img.shields.io/badge/Platform-Xiaomi%20HyperOS%20%7C%20MIUI-FF6900?logo=xiaomi&logoColor=white)](#)
+[![Platform](https://img.shields.io/badge/Platform-Xiaomi%20HyperOS%20%7C%20MIUI%20%7C%20China%20OEMs-FF6900?logo=xiaomi&logoColor=white)](#)
 [![Mode](https://img.shields.io/badge/Privileges-Root%20%7C%20Temp%20Root%20%7C%20Standard%20ADB-blue)](#)
 [![Safety](https://img.shields.io/badge/Guarantee-Zero%20Crash%20%7C%20VPN%20Safe%20%7C%20Zygisk%20Safe-success)](#)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](#)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**`android-privacy-guard`** 是一个面向 AI Agent（Claude Code / Antigravity / Cursor 等）的**系统级隐私泄露检测、加固与重启持久性验证 Skill**。
+**`android-privacy-guard`** 是一个面向 AI Agent（Antigravity / Claude Code / Cursor 等）的**系统级隐私泄露检测、保守加固、规则集导出与重启持久性验证 Skill**。
 
-它专门针对 **Xiaomi HyperOS / MIUI**（其余定制系统如 ColorOS、OriginOS、HarmonyOS 等仅供参考）内置的 **72 小时用户行为记录数据库、跨应用风控查询接口（ContentProvider）、运营商设备管理（DM）注册上报组件、云端应用扫描引擎、系统云控宿主组件（HTML查看器）内置遥测以及系统级统计服务**，提供一套**停止本地数据采集与外联上报，同时保证系统云控与更新正常、第三方应用（微信、支付宝、银行 App 等）不闪退、不影响 VPN 代理路由、不产生额外挂载点（兼容 Zygisk Next）且支持随时还原**的技术方案。
+它主要针对 **Xiaomi HyperOS / MIUI**（同时覆盖 **OPPO ColorOS、vivo OriginOS、Honor MagicOS** 对应运营商 DM 与遥测包名）内置的 **72 小时用户行为记录数据库、跨应用风控查询接口（ContentProvider）、运营商设备管理（DM）注册上报组件、云端应用扫描引擎、系统云控宿主组件（HTML查看器）内置遥测以及系统级统计服务**，提供一套**停止本地数据采集与外联上报，同时保证系统云控与更新正常、第三方应用不闪退、不影响 VPN 代理路由、不产生额外挂载点（兼容 Zygisk Next）且支持一键还原**的技术方案。
 
 ---
 
-## 检测与治理范围
+## 核心特性与检测治理范围
 
-本 Skill 内置了一份 **[《Android/OEM 隐私与遥测泄露全量备忘录》](references/leakage_reference_memo.md)**，针对直接删除或冻结系统组件容易引发的应用闪退、系统云控失效、异常耗电、暴露 Root 挂载点及 VPN 断网等问题，采用以下处理方式：
+本 Skill 内置 **[《Android / 国产 ROM 隐私与遥测泄露接口全景备忘录》](references/leakage_reference_memo.md)** 与单一数据源域名策略 **[`rules/domains.json`](rules/domains.json)**，针对常见直接删除或冻结系统组件导致的应用闪退、云控失效、耗电重试、Root 暴露与 VPN 断网问题，采用如下处理机制：
 
-| 类别 | 典型包名 / 接口 / 路径 | 采集或上报的具体内容 | 处理方式与兼容性设计 |
+| 类别 | 典型包名 / 接口 / 路径 | 采集或上报内容 | 处理方式与兼容性设计 |
 | :--- | :--- | :--- | :--- |
-| **1. 72 小时行为记录数据库** | `/data/misc/user/0/securitycenter/fraud_detection_data.db`<br>（含 `install_app`、`fraud_phone`、`voip_record`、`screen_share`、`screenshot` 等 8 张表） | 过去 72 小时内安装的应用包名与 MD5、通话起止时间与对方号码 MD5、微信/QQ 音视频通话时长、录屏与截屏毫秒级时间戳 | **SQLite 触发器拦截写入 + 原位文件替换**：<br>• 清空 8 张数据表并执行 `VACUUM` 清理残留数据页，创建 16 个 `BEFORE INSERT / UPDATE` 触发器（执行 `SELECT RAISE(IGNORE);`）忽略后续写入请求（避免使用 `chmod 000` 导致系统服务因权限报错而反复重试耗电）。<br>• 直接替换原路径文件并配合开机脚本校验恢复，**不使用 `mount --bind`**，不在 `/proc/mounts` 产生挂载记录，兼容 Zygisk Next。<br>• *免 Root ADB*：关闭系统配置开关并清理外置存储残留副本。 |
-| **2. 跨应用风控查询接口** | `com.miui.securitycenter.provider.XSOFProvider`<br>`FraudDetectionProvider` | 向第三方应用（京东、支付宝、抖音、闲鱼、高德地图等）提供本机应用风险状态、通话叠加层状态及设备环境查询 | **保持接口启用 + 返回 0 条记录**：<br>• 不禁用 ContentProvider（防止第三方应用启动或支付时因查询接口异常而闪退），配合底层数据库的触发器拦截机制，使查询请求正常返回 `0` 条记录。 |
-| **3. 安全中心内部采集服务** | `MiFraudDetectionService`<br>`MiSafetyDetectService`<br>`OperationListCollectService`<br>`ImageProtectService` 等 | 实时无障碍窗口控件与包名采集、防诈云端比对、本地相册图片检测、应用启动预测日志 | **按组件禁用后台采集服务**：<br>• 保持安全中心主包（`com.miui.securitycenter`）启用（防止系统无法正常开机或权限管理界面失效），仅通过 `pm disable` 禁用负责后台数据采集的内部 Service。 |
-| **4. 运营商设备管理（DM）上报组件** | `com.mobiletools.systemhelper`（中国联通）<br>`com.miui.dmregservice`（中国电信/移动）<br>`com.xiaomi.registration` | 开机及定时唤醒读取双卡 **IMEI/MEID、IMSI、ICCID、GPS 经纬度坐标、基站 LAC/CID、Wi-Fi SSID/BSSID、全机应用前台运行时长与流量统计** 并上报运营商平台 | **清理本地数据 + 禁用/卸载组件**：<br>• 删除本地明文数据库与 SharedPreferences 缓存文件，并通过 `pm disable-user` 或 `pm uninstall -k --user 0` 停用对应包名。 |
-| **5. 云端应用扫描引擎** | `com.miui.guardprovider`（内置腾讯 TMS、安天、小米云查杀引擎） | 已安装及新安装 APK 的包名、签名哈希、证书信息、MD5、安装来源包名 | **清理数据库 + 禁用服务 + 独立防火墙链拦截**：<br>• 清空本地扫描记录数据库并禁用后台服务；在 `iptables`/`ip6tables` 中创建独立的 `PRIVACY_GUARD` 子链拦截该组件 UID 的联网请求（**不执行 `iptables -F`**，不影响 FlClash / Sing-box 等 VPN 工具的 `tun0` 路由规则）。 |
-| **6. 系统遥测与广告统计组件** | `com.xiaomi.security.onetrack`、`com.miui.analytics`（含 User 0 主空间与 User 999 双开空间）、`com.miui.systemAdSolution`、`com.miui.daemon`、`com.bsp.catchlog`、`com.miui.misightservice` | OAID/VAID 广告标识符、系统功能使用统计事件、崩溃日志与硬件运行状态统计 | **多用户空间同步禁用**：<br>• 同步禁用主空间（User 0）与应用双开空间（User 999）中的遥测与广告组件，配置防火墙 UID 联网拦截。 |
-| **7. 系统云控宿主组件（HTML查看器）** | `com.android.htmlviewer`（常驻进程 `com.android.htmlviewer:remote`）<br>路径：`/system/priv-app/HTMLViewer/HTMLViewer.apk` | 除承担全系统云控参数下发（`SettingsCloudControlService`）和设置搜索索引外，内置了 OneTrack 统计 SDK 与 MiPush 性能上报模块，会在同步云控时调用 `READ_PHONE_STATE` 和 `READ_DEVICE_IDENTIFIERS` 读取设备状态，并在本地生成 `onetrack_cache`、`universal_ot_monitor_db`、`files/perf/` 等埋点文件 | **保留云控核心 + 撤销标识符权限 + 清理遥测数据库**：<br>• **不冻结或卸载主应用，且完整保留 `cloud_all_data.db`（系统云控配置库）与 `global_search_result_database`（设置搜索索引库）**，确保系统更新、设置搜索及应用云控正常。<br>• 通过 `appops` 将其 `READ_PHONE_STATE`（UID 级与包级）和 `READ_DEVICE_IDENTIFIERS` 设为 `ignore`，并清理其内部的 OneTrack 统计数据库、MiPush 性能日志及 WebView 访问记录。 |
+| **1. 72 小时行为记录数据库** | `/data/misc/user/0/securitycenter/fraud_detection_data.db`<br>（`install_app`、`fraud_phone`、`voip_record`、`screen_share`、`screenshot` 等 8 张表） | 近期安装应用包名与 MD5、通话起止与号码 MD5、网络音视频通话时长、录屏与截屏毫秒级时间戳 | **SQLite 触发器拦截写入 + 原位文件替换**：<br>• 清空 8 张表并 `VACUUM`，注入 16 个 `BEFORE INSERT / UPDATE` 触发器（`SELECT RAISE(IGNORE);`），写入静默忽略且不抛异常。<br>• 直接替换原路径文件并配合开机脚本校验，**不使用 `mount --bind`**，零 `/proc/mounts` 挂载痕迹。<br>• 配套离线只读脱敏取证器 `scripts/inspect_fraud_db.py`，核查留存时间跨度与触发器完整性而不读取或打印任何 PII 明文。 |
+| **2. 跨应用风控查询接口** | `com.miui.securitycenter.provider.XSOFProvider`<br>`FraudDetectionProvider` | 向持有普通权限 `ACCESS_XSOF` 的第三方应用提供风险环境查询 | **保持接口启用 + 返回 0 条记录**：<br>• 保持 ContentProvider 启用防止第三方应用启动或支付异常，底层数据库触发器拦截使其正常返回 `0` 行。 |
+| **3. 安全中心内部采集服务与内部遥测库** | `MiFraudDetectionService`、`MiSafetyDetectService`、`OperationListCollectService`、`ImageProtectService` 等 11 个组件及 `risky_app.db*` / `onetrack*` 等 8 类内部库 | 窗口与操作采集、本地相册检测、启动预测及内置 OneTrack 统计库 | **按组件禁用 + 开机清理内部遥测库**：<br>• 保留 `com.miui.securitycenter` 主包防止系统启动或权限管理异常。<br>• 跨活动多用户禁用 11 个采集组件，并在 `99_privacy_guard.sh` 中每次开机自动清理 8 类内部遥测库（应对 OTA 或管家升级重建）。 |
+| **4. 运营商终端管理（DM）上报组件** | 小米：`com.mobiletools.systemhelper`、`com.miui.dmregservice`、`com.xiaomi.registration`<br>ColorOS / OriginOS / MagicOS：`com.coloros.regservice`、`com.oplus.dm`、`com.vivo.dm`、`com.hihonor.regservice` 等 | IMEI/MEID、IMSI、ICCID、GPS 坐标、基站、Wi-Fi SSID/BSSID、全机应用时长与流量，流量可穿透 VPN 隧道 | **清理本地明文库 + 多用户停用/卸载 + 域名拦截**：<br>• 审计导出服务暴露面与数据库；跨活动用户清理并停用/卸载；防火墙与规则集同步拦截联通 (`dm.wo.com.cn`)、电信 (`m.zzhc.vnet.cn`)、移动 (`a.fxltsbl.com`, `c.g.m.fxltsbl.com`) 上报域名。 |
+| **5. 云端应用扫描引擎** | `com.miui.guardprovider`（集成腾讯 TMS、安天、小米引擎） | 已安装及新安装 APK 包名、签名哈希、MD5、安装来源 | **清理数据库 + 停用 + UID/域名隔离**：<br>• 清空本地扫描库，创建独立 `PRIVACY_GUARD` 子链（不执行 `iptables -F OUTPUT`，保留 VPN `tun0` 路由）及域名规则阻断 `virus-engine.sec.miui.com`、`avlyun.sec.miui.com`、`beacon.qq.com`。 |
+| **6. 系统遥测、广告与免 Root 原生防火墙** | 小米 CN/Global：`com.miui.analytics`、`com.xiaomi.security.onetrack`、`com.miui.systemAdSolution`、`com.miui.msa.global`、`com.miui.daemon`、`com.bsp.catchlog`、`com.miui.misightservice`<br>他牌：`com.oplus.olc`、`com.oplus.postmanservice`、`com.oplus.statistics.rom`、`com.vivo.abe`、`com.bbk.iqoo.logsystem` 等 | OAID/VAID 广告标识、系统统计、诊断日志、系统性能快照 | **多用户同步停用 + `uid > 10000` 安全断网**：<br>• 覆盖主空间与双开空间（`User 999` 等动态枚举）。<br>• 免 Root ADB 模式引入 Android 11+ 原生 **BPF Chain 3**（`cmd connectivity set-chain3-enabled true`），严格校验 `uid > 10000` 后再禁用包联网，避免误伤共享 `uid=1000` (`android.uid.system`) 的核心系统网络。 |
+| **7. 系统云控宿主组件（HTML查看器）** | `com.android.htmlviewer`（`/system/priv-app/HTMLViewer/HTMLViewer.apk`）<br>及可选组件 `com.miui.carlink`（按需） | 云控配置（`cloud_all_data.db`）与设置搜索（`global_search_result_database`）之外的内置 OneTrack/MiPush 遥测及标识符读取 | **保留云控核心 + 撤销标识符权限 + 清理遥测文件**：<br>• **保留主包及 `cloud_all_data.db`、`global_search_result_database`**，保障系统更新、温控/显示云控与设置搜索正常。<br>• 撤销 `READ_PHONE_STATE` 与 `READ_DEVICE_IDENTIFIERS`，清理 `/data/data/` 与 `/data/user_de/0/` 遥测文件。仅在显式传入 `--disable-carlink` 时处理闲置的 CarWith。 |
 
 ---
 
@@ -31,71 +31,135 @@
 
 ```text
 android-privacy-guard/
-├── SKILL.md                                # AI Agent 技能指令文件（3 步标准工作流）
-├── README.md                               # 项目说明文档
+├── .github/workflows/ci.yml                 # ShellCheck、sh -n、规则集同步校验与单元测试 CI
+├── LICENSE
+├── README.md                                # 项目说明文档
+├── SKILL.md                                 # AI Agent 技能指令文件（3 步标准工作流）
 ├── references/
-│   └── leakage_reference_memo.md           # 隐私泄露接口、进程与数据库备忘录
-└── scripts/
-    ├── audit_privacy_leaks.sh              # [第 1 步] 只读隐私泄露检测脚本（支持 Root & 普通 ADB）
-    ├── build_trigger_blackhole_db.py       # [第 2 步] 生成包含 16 个 RAISE(IGNORE) 触发器的空数据库模板
-    ├── apply_root_remediation.sh           # [第 2 步 - Root] 替换数据库、禁用采集服务、配置防火墙与开机恢复脚本
-    ├── apply_adb_remediation.sh            # [第 2 步 - 免 Root ADB] 禁用运营商上报与遥测组件、关闭系统统计开关
-    ├── verify_post_reboot.sh               # [第 3 步] 重启后验证触发器状态、防火墙规则与写入拦截效果
-    └── rollback_privacy_guard.sh           # [还原脚本] 恢复至执行加固前的初始状态（支持 Root & ADB）
+│   └── leakage_reference_memo.md            # 隐私泄露接口、多品牌包名映射、域名考证与架构备忘录
+├── rules/
+│   ├── domains.json                         # 单一数据源域名清单（19 个拦截域名 + 4 个核心白名单）
+│   └── generated/
+│       ├── clash_mihomo.yaml                # Clash / Mihomo / FlClash classical rule-provider
+│       ├── singbox_ruleset.json             # Sing-box v2 无头规则集
+│       └── adguard_filter.txt               # AdGuard / AdGuardHome / NextDNS 过滤规则（含 @@ 放行）
+├── scripts/
+│   ├── audit_privacy_leaks.sh               # [第 1 步] 10 项只读隐私泄露与暴露面审计脚本（Root & ADB）
+│   ├── inspect_fraud_db.py                  # [第 1/3 步] 本地只读脱敏 DB 审计与黑洞完整性校验工具
+│   ├── build_trigger_blackhole_db.py        # [第 2 步] 生成包含 16 个 RAISE(IGNORE) 触发器的空数据库模板
+│   ├── generate_rules.py                    # [规则生成] 从 domains.json 生成各代理/DNS/iptables 规则
+│   ├── apply_root_remediation.sh            # [第 2 步 - Root] 部署触发器库、停用采集、iptables 与开机脚本
+│   ├── apply_adb_remediation.sh             # [第 2 步 - 免 Root ADB] 多品牌包治理、Chain 3 防火墙与设置加固
+│   ├── verify_post_reboot.sh                # [第 3 步] 8 项重启后持久性、CPU 占用与 0 闪退核查脚本
+│   └── rollback_privacy_guard.sh            # [还原脚本] 一键还原数据库、组件、Chain 3、HTMLViewer 与设置
+└── tests/
+    └── test_privacy_guard.py                # Python 标准库自动化测试（DB、脱敏、规则同步、安全不变量）
 ```
 
 ---
 
-## 快速开始与还原指南
+## 快速开始与使用指南
 
 ### 1. 安装 Skill
 
-将本仓库克隆到 AI 编程助手（如 Antigravity / Claude Code）的全局或工作区 `skills` 目录下：
+将本仓库克隆到 AI 编程助手（如 Antigravity / Claude Code）的全局 `skills` 目录下：
 
 ```bash
 git clone https://github.com/<your-username>/android-privacy-guard.git ~/.gemini/config/skills/android-privacy-guard
 ```
 
-### 2. 连接设备并对话执行（检测 ➔ 加固 ➔ 重启验证）
+### 2. 标准 3 步工作流（检测 ➔ 预览/加固 ➔ 重启验证）
 
-在手机或平板上开启 **开发者选项 ➔ USB 调试**（以及 **USB 调试（安全设置）**）后连接电脑，通过自然语言向 AI 发送指令即可按流程执行：
+在设备上开启 **开发者选项 ➔ USB 调试**（以及 **USB 调试（安全设置）**），通过对话向 AI 下达指令，或手动在终端按需调用脚本（均支持 `--dry-run` 预演）：
 
-- **第一步（只读检测）**：*"帮我检测一下这台小米手机/平板有哪些系统隐私泄露或后台数据采集"*
-- **第二步（执行加固）**：*"我有 Root 权限（或：我只有普通 ADB 权限），请向我说明加固方案并按照不影响应用正常使用的方案执行"*
-  > **权限说明**：AI 会根据设备当前的权限类型——**永久 Root（Magisk / KernelSU / APatch）**、**漏洞临时 Root（Temp Root）** 或 **免 Root 普通 ADB**，选择对应的处理脚本并在修改前自动备份原始文件。
-- **第三步（重启验证）**：*"重启设备，帮我验证隐私加固方案在重启后是否继续生效"*
+- **第一步（只读检测与离线脱敏核查）**：
+  - 设备端运行 `scripts/audit_privacy_leaks.sh`（支持 Root 与普通 ADB）。
+  - 若提取了 `/data/local/tmp/audit_fd_copy.db`，在本地执行脱敏检查（不读取手机号 MD5、包名等 PII 字段）：
+    ```bash
+    python scripts/inspect_fraud_db.py audit_fd_copy.db
+    python scripts/inspect_fraud_db.py audit_fd_copy.db --json
+    ```
+- **第二步（保守加固 — Root / 临时 Root / 免 Root ADB）**：
+  - **Root / 临时 Root 路径**：
+    1. 用 `scripts/build_trigger_blackhole_db.py` 生成 `fd_clean.db` 并推送到 `/data/local/tmp/fd_clean.db`。
+    2. 先可带 `--dry-run` 预览，再以 `su -c sh` 运行 `scripts/apply_root_remediation.sh`（可选 `--disable-carlink` 停用闲置 CarWith，或 `--core-domains-only` 仅加载 11 个核心域名）。
+  - **免 Root ADB 路径**：
+    - 运行 `scripts/apply_adb_remediation.sh`（支持 `--dry-run`、`--disable-carlink`、`--no-chain3`）。
+    - 注意：Android 原生 Chain 3 BPF 规则在设备重启后会由系统重置，免 Root 或临时 Root 用户建议同步导入下方生成的代理/DNS 规则集以实现重启后域名级持续拦截。
+- **第三步（重启或 OTA/管家更新后复检）**：
+  - 重启后运行 `scripts/verify_post_reboot.sh`（若在已开机的设备上做 OTA 或安全中心版本升级后巡检，可加 `--no-wait`）。
+  - 拉取 `/data/local/tmp/verify_fd_post_reboot.db` 并执行黑洞完整性断言：
+    ```bash
+    python scripts/inspect_fraud_db.py verify_fd_post_reboot.db --verify-blackhole
+    ```
 
-### 3. 如何还原到初始状态（Rollback）
+### 3. 规则集导出与代理 / DNS 客户端集成
 
-如果需要送修售后、参与系统测试或恢复系统默认的采集设置，连接设备后直接向 AI 发送指令：
+`rules/domains.json` 统一维护 19 个待拦截域名与 4 个严禁误杀白名单域名，预生成的规则位于 `rules/generated/`：
 
-- **还原指令**：*"帮我回退之前的隐私加固方案，恢复到执行前的初始状态"*
+- **Clash / Mihomo / FlClash**：`rules/generated/clash_mihomo.yaml`（`behavior: classical` rule-provider，或直接附加 `,REJECT` 导入规则列表）
+- **Sing-box**：`rules/generated/singbox_ruleset.json`（v2 无头规则集，可直接作为 `rule_set` 引用）
+- **AdGuard / AdGuardHome / NextDNS**：`rules/generated/adguard_filter.txt`（包含 `||domain^` 拦截与 `@@||domain^` 关键白名单放行）
 
-AI 将调用 `scripts/rollback_privacy_guard.sh` 执行以下恢复操作：
-1. **Root 设备**：删除 `/data/adb/service.d/99_privacy_guard.sh` 开机脚本与数据库模板、移除 `PRIVACY_GUARD` 防火墙子链、从 `/data/adb/privacy_guard_backup/` 恢复加固前备份的原始数据库文件、重新启用所有被禁用的系统服务与组件。
-2. **免 Root ADB 设备**：重新启用或恢复所有被禁用、卸载的运营商上报与遥测组件，恢复系统默认配置开关。
+校验规则集与 `domains.json` 一致性或生成 `iptables` 规则片段：
+
+```bash
+python scripts/generate_rules.py --check
+python scripts/generate_rules.py --iptables-snippet
+```
+
+### 4. 一键还原到初始状态（Rollback）
+
+运行 `scripts/rollback_privacy_guard.sh`（支持 `--dry-run` 与 `--restore-carlink`）：
+1. 移除 `99_privacy_guard.sh` 与 `fd_clean_template.db`，清空并移除 `PRIVACY_GUARD` `iptables`/`ip6tables` 链。
+2. 从备份还原 `fraud_detection_data.db.bak`。
+3. 跨活动用户重新启用安全中心全部 13 个内部组件及被停用/卸载的包，恢复 `AppOps` 后台权限与 Chain 3 网络访问权限。
+4. 完整恢复 `com.android.htmlviewer` 的 `READ_PHONE_STATE`（`allow`）与 `READ_DEVICE_IDENTIFIERS`（`default`），以及备份的 `secure`/`global`/`system` 系统设置。
 
 ---
 
 ## 白名单与兼容性说明
 
-为保证日常功能正常可用，方案默认保留以下组件与网络接口：
+为保证日常功能正常可用，所有脚本与生成的规则集默认严格保护以下对象：
 
-1. **保留安全中心主应用（`com.miui.securitycenter`）**：避免系统无法正常启动、应用权限管理界面失效或电池统计异常。
-2. **保留 HTML查看器（`com.android.htmlviewer`）主应用及 `cloud_all_data.db` 云控数据库**：在 HyperOS / MIUI 中，`com.android.htmlviewer` 除了用于展示本地 HTML 文本与开源协议外，还承载了系统级云控服务（`SettingsCloudControlService` 与 `SettingsProvider`，通过 `cloud_all_data.db` 维护全系统的模块开关、温控、显示与兼容性配置）以及系统设置搜索索引（`SearchIndexablesProvider`）。方案完整保留该应用及 `cloud_all_data.db` 数据库，仅撤销其读取电话状态与硬件标识符的权限，并清理其内置的 OneTrack 遥测数据库与 MiPush 性能日志，不影响系统更新与应用云控。
-3. **放行小米智能卡包 NFC 门禁校验域名（`fraud-detection.engine.miui.com`）**：屏蔽该域名会导致模拟门禁卡时提示实名校验失败；由于本地 `fraud_detection_data.db` 已通过 SQLite 触发器保持为 `0` 条记录，放行该域名仅用于完成卡包接口校验，不会上传本地使用记录。
-4. **放行国家 110/120 紧急呼叫位置上报接口（`eps.caict.ac.cn` / `gateway-papa.cloud.weizhi.com`）**：仅在拨打紧急求助电话时启用，日常无数据传输。
-
----
-
-## 免责声明
-
-1. 本项目仅供个人设备安全审计、隐私保护研究与系统配置管理使用。
-2. 所有脚本均不包含任何特定设备序列号或个人数据，执行修改前会自动将原始文件备份至 `/data/adb/privacy_guard_backup/`。
-3. 请勿在开启 `dm-verity` / `AVB` 校验且未解锁 Bootloader 的设备上直接修改 `/system` 或 `/vendor` 等只读系统分区。
+1. **核心系统包**：严禁停用或卸载 `com.miui.securitycenter`、`com.miui.securitycore`、`com.xiaomi.xmsf`、`com.xiaomi.finddevice`、`com.android.htmlviewer`、`com.qualcomm.qti.poweroffalarm`。
+2. **HTML查看器核心库**：严禁删除 `com.android.htmlviewer` 的 `cloud_all_data.db`（系统云控数据库）与 `global_search_result_database`（设置搜索索引库）。
+3. **系统关键放行域名（`allow_critical`）**：
+   - `fraud-detection.engine.miui.com`：小米钱包 NFC 门禁卡模块 (`com.miui.nfcaccess`) 实名与白名单校验。
+   - `eps.caict.ac.cn`、`gateway-papa.cloud.weizhi.com`：国家 110 / 120 紧急呼叫位置上报通道。
+   - `resolver.msg.xiaomi.net`：系统级小米推送（`com.xiaomi.xmsf`）核心路由节点。
+4. **`uid <= 10000` 保护**：在配置 `iptables` UID 规则和 Chain 3 包级断网前强制校验 `uid > 10000`，避免误阻断共享 `uid=1000`（`android.uid.system`）的系统网络通道。
 
 ---
 
-## License
+## 本地测试与质量校验
 
-This project is licensed under the [MIT License](LICENSE).
+仓库使用 Python 标准库编写自动化测试，覆盖触发器黑洞构建、离线脱敏审计、域名冲突校验、生成规则集同步性、`sh -n` POSIX 语法校验、LF 换行符与核心安全不变量：
+
+```bash
+python scripts/generate_rules.py --check
+python -m unittest discover -s tests -v
+```
+
+---
+
+## 相关开源项目与致谢
+
+本项目的部分机制验证、包名/域名覆盖与离线核查思路参考或得益于以下社区开源项目：
+
+- [acnekot/frauddb](https://github.com/acnekot/frauddb) — `fraud_detection_data.db` 离线解析参考
+- [ShizuWall](https://github.com/ahmmedrejowan/ShizuWall) — Android 11+ `cmd connectivity` Chain 3 原生 BPF 防火墙思路
+- [hagezi/dns-blocklists](https://github.com/hagezi/dns-blocklists) — 多品牌原生遥测域名清单参考
+- [Universal-Debloater-Alliance/universal-android-debloater-next-generation](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) & [fadeltd/xiaomi-debloater](https://github.com/fadeltd/xiaomi-debloater) — OEM 包安全分级参考
+- [LING71671/systemhelper-privapp-audit](https://github.com/LING71671/systemhelper-privapp-audit) & [Mrkalilunx/systemhelperprobe](https://github.com/Mrkalilunx/systemhelperprobe) — `com.mobiletools.systemhelper` 权限与导出服务安全审计
+- [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner) & [Richard-NDC/dont-track-me](https://github.com/Richard-NDC/dont-track-me) — 国产 ROM 运营商 DM 与 ColorOS 遥测清理清单
+- [OutrageousStorm/android-privacy-hardener](https://github.com/OutrageousStorm/android-privacy-hardener) — 免 Root ADB `settings` / `appops` 加固实践
+- [yunyizea/xsof-privacy](https://github.com/yunyizea/xsof-privacy) — HyperOS XSOF 框架运行时 Hook 研究
+
+---
+
+## 免责声明与许可
+
+1. 本项目仅用于个人设备隐私审计、安全研究与系统配置管理。所有脚本不含特定设备序列号或个人数据，执行前自动备份原始状态至设备本地备份目录。
+2. 请勿在开启 `dm-verity` / `AVB` 校验且未解锁 Bootloader 的设备上直接修改 `/system` 或 `/vendor` 只读系统分区。
+3. 本项目采用 [MIT License](LICENSE) 开源。

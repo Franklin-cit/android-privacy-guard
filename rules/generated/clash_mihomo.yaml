@@ -1,0 +1,33 @@
+# Android Privacy Guard - Clash / Mihomo / FlClash Classical Rule Provider
+# Generated from rules/domains.json via scripts/generate_rules.py
+# Usage as rule-provider: set `behavior: classical` and point rule to REJECT.
+# Or append `,REJECT` to lines below for direct Mihomo `rules:` entries.
+#
+# Intentionally NOT blocked (critical functionality & safety):
+#   - fraud-detection.engine.miui.com (Xiaomi Wallet NFC access-card whitelist verification via com.miui.nfcaccess)
+#   - eps.caict.ac.cn (National 110/120 emergency call location reporting channel)
+#   - gateway-papa.cloud.weizhi.com (National 110/120 emergency call location reporting channel)
+#   - resolver.msg.xiaomi.net (MiPush (com.xiaomi.xmsf) core push notification routing endpoint)
+payload:
+  # Core HyperOS / MIUI telemetry, cloud scan, and Unicom DM
+  - DOMAIN-SUFFIX,flash.sec.miui.com
+  - DOMAIN-SUFFIX,virus-engine.sec.miui.com
+  - DOMAIN-SUFFIX,api.sec.miui.com
+  - DOMAIN-SUFFIX,notify.sec.miui.com
+  - DOMAIN-SUFFIX,pwn.sec.miui.com
+  - DOMAIN-SUFFIX,detection-aigc.engine.miui.com
+  - DOMAIN-SUFFIX,dm.wo.com.cn
+  - DOMAIN-SUFFIX,data.mistat.xiaomi.com
+  - DOMAIN-SUFFIX,tracking.miui.com
+  - DOMAIN-SUFFIX,sdkconfig.ad.xiaomi.com
+  - DOMAIN-SUFFIX,beacon.qq.com
+  # China Telecom & China Mobile carrier DM registration
+  - DOMAIN-SUFFIX,m.zzhc.vnet.cn
+  - DOMAIN-SUFFIX,a.fxltsbl.com
+  - DOMAIN-SUFFIX,c.g.m.fxltsbl.com
+  # Xiaomi Global ROM & extended ad/scanner endpoints
+  - DOMAIN-SUFFIX,avlyun.sec.miui.com
+  - DOMAIN-SUFFIX,api.ad.xiaomi.com
+  - DOMAIN-SUFFIX,data.mistat.intl.xiaomi.com
+  - DOMAIN-SUFFIX,tracking.intl.miui.com
+  - DOMAIN-SUFFIX,sdkconfig.ad.intl.xiaomi.com

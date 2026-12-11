@@ -1,0 +1,57 @@
+! Title: Android Privacy Guard Telemetry & Carrier DM Filter
+! Description: Blocks verified HyperOS/MIUI/OEM telemetry and carrier DM probes while safeguarding NFC & 110/120 endpoints.
+! Generated from rules/domains.json via scripts/generate_rules.py
+!
+! === Critical Allowlist Exceptions (Never Block) ===
+! Xiaomi Wallet NFC access-card whitelist verification via com.miui.nfcaccess
+@@||fraud-detection.engine.miui.com^
+! National 110/120 emergency call location reporting channel
+@@||eps.caict.ac.cn^
+! National 110/120 emergency call location reporting channel
+@@||gateway-papa.cloud.weizhi.com^
+! MiPush (com.xiaomi.xmsf) core push notification routing endpoint
+@@||resolver.msg.xiaomi.net^
+!
+! === Core HyperOS / MIUI Telemetry & Unicom DM ===
+! [security_telemetry] SecurityCenter general API uploading installed package names and versions
+||flash.sec.miui.com^
+! [cloud_scanner] SecurityCenter cloud antivirus and APK signature/hash reporting endpoint
+||virus-engine.sec.miui.com^
+! [security_telemetry] SecurityCenter primary cloud risk-control and telemetry endpoint
+||api.sec.miui.com^
+! [security_telemetry] SecurityCenter risk-control push and status reporting endpoint
+||notify.sec.miui.com^
+! [security_telemetry] SecurityCenter vulnerability and threat intelligence upload endpoint
+||pwn.sec.miui.com^
+! [aigc_call_scan] AI call anti-deepfake cloud video/audio feature analysis endpoint
+||detection-aigc.engine.miui.com^
+! [carrier_dm] China Unicom terminal device management (DM) probe reporting server
+||dm.wo.com.cn^
+! [analytics] Xiaomi OneTrack / MiStat core analytics reporting endpoint
+||data.mistat.xiaomi.com^
+! [analytics] MIUI / HyperOS system behavioral tracking endpoint
+||tracking.miui.com^
+! [ads] Xiaomi system advertisement SDK configuration and attribution endpoint
+||sdkconfig.ad.xiaomi.com^
+! [third_party_sdk] Tencent Beacon / TMS telemetry endpoint embedded in GuardProvider
+||beacon.qq.com^
+!
+! === Carrier DM Auto-Registration (Telecom / Mobile) ===
+! [carrier_dm] China Telecom terminal self-registration DM endpoint
+||m.zzhc.vnet.cn^
+! [carrier_dm] China Mobile terminal management and reporting endpoint
+||a.fxltsbl.com^
+! [carrier_dm] China Mobile Richinfo DM registration endpoint
+||c.g.m.fxltsbl.com^
+!
+! === Xiaomi Extended & Global ROM Endpoints ===
+! [cloud_scanner] Antiy / AVL cloud antivirus definition and scan reporting endpoint
+||avlyun.sec.miui.com^
+! [ads] Xiaomi MIUI System Ads (MSA) ad delivery and recommendation API
+||api.ad.xiaomi.com^
+! [analytics] Xiaomi OneTrack / MiStat Global ROM analytics reporting endpoint
+||data.mistat.intl.xiaomi.com^
+! [analytics] MIUI / HyperOS Global ROM behavioral tracking endpoint
+||tracking.intl.miui.com^
+! [ads] Xiaomi Global ROM advertisement SDK configuration endpoint
+||sdkconfig.ad.intl.xiaomi.com^
